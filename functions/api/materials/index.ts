@@ -1,5 +1,6 @@
 import type { PagesFunction } from '@cloudflare/workers-types';
 import { isAdminAuthenticated, isSameOriginRequest, jsonResponse } from '../../_lib/auth';
+import { deletePdfObject, getStorageStatusError, putPdfObject } from '../../_lib/storage';
 import {
   MAX_PDF_BYTES,
   VALID_LEVELS,
@@ -98,14 +99,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Administrator authentication required.' }, 401);
   }
 
-  if (!env.DB || !env.BUCKET) {
+  if (!env.DB) {
     return jsonResponse(
       {
         error:
-          'Cloudflare D1 (DB) and R2 (BUCKET) bindings are not configured yet in Pages Settings -> Functions -> Bindings.',
+          'Cloudflare D1 (DB) binding is not configured yet in Pages Settings -> Bindings.',
       },
       503,
     );
+  }
+
+  const storageError = getStorageStatusError(env);
+  if (storageError) {
+    return jsonResponse({ error: storageError }, 503);
   }
 
   let formData: FormData;
@@ -156,17 +162,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const fileKey = `materials/${safeLevelSlug}/${id}-${originalName}`;
   const now = new Date().toISOString();
 
-  await env.BUCKET.put(fileKey, arrayBuffer, {
-    httpMetadata: {
-      contentType: 'application/pdf',
-    },
-    customMetadata: {
+  try {
+    await putPdfObject(env, fileKey, arrayBuffer, {
       title,
       level,
       subject,
       type,
-    },
-  });
+    });
+  } catch (error) {
+    return jsonResponse(
+      { error: 'Failed to store PDF file.', detail: (error as Error).message },
+      502,
+    );
+  }
 
   try {
     await env.DB.prepare(
@@ -176,7 +184,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       .bind(id, title, level, subject, type, fileKey, originalName, fileEntry.size, now, now)
       .run();
   } catch (error) {
-    await env.BUCKET.delete(fileKey);
+    await deletePdfObject(env, fileKey).catch(() => {});
     return jsonResponse(
       { error: 'Failed to record study material metadata.', detail: (error as Error).message },
       500,

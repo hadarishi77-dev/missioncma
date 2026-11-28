@@ -13,7 +13,6 @@ Mission CMA is an independent study portal for Cost and Management Accountancy (
 - `/public/logo.png` — Brand crest used in navbar, 3D portal gate, favicon, footer, and Open Graph cards (replace this file to swap your logo everywhere)
 - `/public/images/*.webp` — Optimized WebP illustrations (see `/public/images/PROMPTS.md` for regeneration prompts)
 - `/schema.sql` — Cloudflare D1 SQL table definitions (`materials`, `inquiries`)
-- `/wrangler.toml` — Cloudflare Pages configuration (`dist` output directory)
 - `/.node-version` & `/.nvmrc` — Pins Node 22 on Cloudflare Pages (required by Vite 8)
 - **Admin Help**: `cmahustle17@gmail.com`
 
@@ -26,45 +25,51 @@ npm install
 npm run dev
 ```
 
-In local Vite development mode, a built-in dev API middleware simulates D1 and R2 in memory and fetches live ICMAI updates so you can preview the library, PDF viewer, mock tests, and `/admin` workflow immediately.
+In local Vite development mode, a built-in dev API middleware simulates D1 and storage in memory and fetches live ICMAI updates so you can preview the library, PDF viewer, mock tests, and `/admin` workflow immediately.
 
 ---
 
-## Step-by-Step Deployment (GitHub + Cloudflare Pages)
+## Step-by-Step Deployment (GitHub + Cloudflare Pages — Zero Card Required)
 
 ### 1. Push Code to GitHub
 
-1. Push the updated files (make sure `.node-version`, `.nvmrc`, `wrangler.toml`, `functions/`, and `src/` are included, and do not commit `bun.lock`) to your GitHub repository (`main` branch).
+Push the files (with `.node-version`, `.nvmrc`, `functions/`, `src/`, and without `bun.lock` or `wrangler.toml`) to your GitHub repository (`main` branch).
 
-### 2. Deploy on Cloudflare Pages (First Build)
+### 2. Deploy on Cloudflare Pages
 
 1. Open **Cloudflare Dashboard** → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Select your `mission-cma` GitHub repository.
+2. Select your `missioncma` GitHub repository.
 3. Configure build settings:
    - **Framework preset**: `Vite` (or `None`)
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
-4. Click **Save and Deploy**. (Cloudflare Pages automatically serves `index.html` for `/library` and `/admin` SPA routes and builds `/functions` automatically.)
+4. Click **Save and Deploy**.
 
-### 3. Create D1 Database & R2 Bucket in Cloudflare
+### 3. Create & Bind D1 Database (Free, No Card Needed)
 
-In **Cloudflare Dashboard** (or via CLI):
+1. Go to **Storage & Databases** → **D1 SQL Database** → **Create** → name it `mission-cma`.
+2. Open the **Console** tab and run the SQL from `/schema.sql`.
+3. In your Pages project → **Settings** → **Bindings** → **+ Add** → **D1 database**:
+   - Variable name: **`DB`** → select **`mission-cma`** (add for Production & Preview).
 
-- **D1 SQL Database**: Go to **Storage & Databases** → **D1 SQL Database** → **Create** → name it `mission-cma-db`.
-  - Open the `mission-cma-db` **Console** tab and run the SQL from `/schema.sql` (or run `npx wrangler d1 execute mission-cma-db --remote --file=./schema.sql`).
-- **R2 Object Storage**: Go to **R2 Object Storage** → **Create bucket** → name it `mission-cma-pdfs`.
+### 4. Configure PDF Storage (Choose GitHub — No Card Needed — OR R2)
 
-### 4. Bind D1, R2, and Environment Variables in Cloudflare Pages
+**Option A: Free GitHub Storage (No Credit Card Required)**
+1. Create a GitHub Fine-Grained Personal Access Token (`github.com/settings/personal-access-tokens/new`) limited to your `missioncma` repo with **Contents: Read and write** permission.
+2. In Cloudflare Pages → **Settings** → **Variables and secrets**, add:
+   - `GITHUB_TOKEN` (Secret): your GitHub token
+   - `GITHUB_REPO` (Text): `hadarishi77-dev/missioncma`
+   - *(PDFs are stored automatically in a dedicated `pdf-storage` branch with `[skip ci]` so uploads never trigger extra builds.)*
 
-Go to your Pages project → **Settings**:
+**Option B: Cloudflare R2**
+- If you enable R2, bind your bucket as **`BUCKET`** in **Settings → Bindings**.
 
-1. **Functions** → **Bindings** → **Add**:
-   - **D1 database**: Variable name `DB` → select `mission-cma-db` (add for both **Production** and **Preview**).
-   - **R2 bucket**: Variable name `BUCKET` → select `mission-cma-pdfs` (add for both **Production** and **Preview**).
-2. **Environment variables** → **Add** (type: **Secret**):
+### 5. Set Admin Secrets & Redeploy
+
+1. In **Settings** → **Variables and secrets**, add (type: **Secret**):
    - `ADMIN_PASSWORD`: Your chosen password for `/admin` login.
    - `SESSION_SECRET`: A strong random 32+ character string used to sign `HttpOnly` session cookies.
-3. Go to **Deployments** → **Retry deployment** on the latest build so the new bindings and secrets take effect.
+2. Go to **Deployments** → **Retry deployment** on the latest build so all bindings and secrets take effect.
 
 ---
 

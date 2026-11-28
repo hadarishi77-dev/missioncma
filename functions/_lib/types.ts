@@ -5,6 +5,9 @@ export interface Env {
   BUCKET?: R2Bucket;
   ADMIN_PASSWORD?: string;
   SESSION_SECRET?: string;
+  GITHUB_TOKEN?: string;
+  GITHUB_REPO?: string;
+  GITHUB_BRANCH?: string;
 }
 
 export type StudyLevel = 'Foundation' | 'Intermediate' | 'Final';

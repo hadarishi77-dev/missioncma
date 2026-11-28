@@ -324,7 +324,7 @@ export function AdminPage() {
                 Upload Study Material (PDF)
               </h2>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Files are stored in Cloudflare R2 (PDF only, max 25 MB) and indexed in D1.
+                Files are stored in GitHub or Cloudflare R2 (PDF only, max 25 MB) and indexed in D1.
               </p>
 
               <form onSubmit={handleUploadSubmit} className="mt-5 space-y-4">

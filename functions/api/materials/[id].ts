@@ -1,5 +1,6 @@
 import type { PagesFunction } from '@cloudflare/workers-types';
 import { isAdminAuthenticated, isSameOriginRequest, jsonResponse } from '../../_lib/auth';
+import { deletePdfObject, getStorageStatusError } from '../../_lib/storage';
 import {
   VALID_LEVELS,
   VALID_TYPES,
@@ -98,11 +99,16 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Administrator authentication required.' }, 401);
   }
 
-  if (!env.DB || !env.BUCKET) {
+  if (!env.DB) {
     return jsonResponse(
-      { error: 'Cloudflare D1 (DB) and R2 (BUCKET) bindings are not configured yet.' },
+      { error: 'Cloudflare D1 (DB) binding is not configured yet.' },
       503,
     );
+  }
+
+  const storageError = getStorageStatusError(env);
+  if (storageError) {
+    return jsonResponse({ error: storageError }, 503);
   }
 
   const id = typeof params.id === 'string' ? params.id.trim() : '';
@@ -118,7 +124,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Study material not found.' }, 404);
   }
 
-  await env.BUCKET.delete(existing.file_key);
+  await deletePdfObject(env, existing.file_key);
   await env.DB.prepare('DELETE FROM materials WHERE id = ?').bind(id).run();
 
   return jsonResponse({ deleted: true, id });

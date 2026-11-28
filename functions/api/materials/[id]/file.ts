@@ -1,4 +1,5 @@
 import type { PagesFunction } from '@cloudflare/workers-types';
+import { getPdfObject, getStorageStatusError } from '../../../_lib/storage';
 import type { Env } from '../../../_lib/types';
 
 function safeDispositionFilename(name: string): string {
@@ -13,10 +14,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return new Response('Missing material ID.', { status: 400 });
   }
 
-  if (!env.DB || !env.BUCKET) {
-    return new Response('Cloudflare D1 (DB) and R2 (BUCKET) bindings are not configured yet.', {
+  if (!env.DB) {
+    return new Response('Cloudflare D1 (DB) binding is not configured yet.', {
       status: 503,
     });
+  }
+
+  const storageError = getStorageStatusError(env);
+  if (storageError) {
+    return new Response(storageError, { status: 503 });
   }
 
   const record = await env.DB.prepare('SELECT file_key, file_name FROM materials WHERE id = ?')
@@ -27,8 +33,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return new Response('Study material not found.', { status: 404 });
   }
 
-  const object = await env.BUCKET.get(record.file_key);
-  if (!object) {
+  const object = await getPdfObject(env, record.file_key);
+  if (!object || !object.body) {
     return new Response('PDF file missing from storage.', { status: 404 });
   }
 
