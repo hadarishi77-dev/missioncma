@@ -17,9 +17,26 @@ interface GithubConfig {
   branch: string;
 }
 
+function normalizeRepoSlug(raw?: string): string {
+  if (!raw) return '';
+  let cleaned = raw.trim().replace(/^['"]|['"]$/g, '');
+  cleaned = cleaned.replace(/^https?:\/\/github\.com\//i, '');
+  cleaned = cleaned.replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+  return cleaned;
+}
+
+function normalizeToken(raw?: string): string {
+  if (!raw) return '';
+  return raw
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+}
+
 function getGithubConfig(env: Env): GithubConfig | null {
-  const token = env.GITHUB_TOKEN?.trim();
-  const repoSlug = env.GITHUB_REPO?.trim();
+  const token = normalizeToken(env.GITHUB_TOKEN);
+  const repoSlug = normalizeRepoSlug(env.GITHUB_REPO);
   if (!token || !repoSlug || !REPO_NAME_PATTERN.test(repoSlug)) {
     return null;
   }
@@ -31,15 +48,28 @@ function getGithubConfig(env: Env): GithubConfig | null {
 
 export function getStorageStatusError(env: Env): string | null {
   if (env.BUCKET) return null;
-  const hasToken = Boolean(env.GITHUB_TOKEN?.trim());
-  const repoSlug = env.GITHUB_REPO?.trim() || '';
-  if (hasToken && !REPO_NAME_PATTERN.test(repoSlug)) {
-    return 'GITHUB_REPO environment variable is missing or invalid (expected format: username/repo-name).';
+  const token = normalizeToken(env.GITHUB_TOKEN);
+  const repoSlug = normalizeRepoSlug(env.GITHUB_REPO);
+  if (token && !REPO_NAME_PATTERN.test(repoSlug)) {
+    return 'GITHUB_REPO environment variable is missing or invalid (expected format: hadarishi77-dev/missioncma).';
   }
-  if (!hasToken) {
-    return 'PDF storage is not configured. Bind R2 (BUCKET) OR set GITHUB_TOKEN + GITHUB_REPO in Cloudflare Pages Settings -> Variables and secrets.';
+  if (!token) {
+    return 'PDF storage is not configured. Set GITHUB_TOKEN + GITHUB_REPO (or bind R2 BUCKET) in Cloudflare Pages Settings.';
   }
   return null;
+}
+
+function explainGithubHttpError(status: number, action: string, detail: string, cfg: GithubConfig): string {
+  if (status === 401) {
+    return `GitHub rejected GITHUB_TOKEN (401 Unauthorized) during ${action}. Re-check or regenerate your GitHub token.`;
+  }
+  if (status === 403) {
+    return `GitHub denied permission (403) during ${action}. Edit your GitHub token and grant "Contents: Read and write" access to ${cfg.owner}/${cfg.repo}.`;
+  }
+  if (status === 404) {
+    return `GitHub repo "${cfg.owner}/${cfg.repo}" was not found or token lacks access (404). Check GITHUB_REPO and token repository access.`;
+  }
+  return `GitHub ${action} failed (${status}): ${detail.slice(0, 180)}`;
 }
 
 function githubHeaders(token: string, accept = 'application/vnd.github+json'): Record<string, string> {
@@ -87,7 +117,7 @@ async function ensureGithubStorageBranch(cfg: GithubConfig): Promise<void> {
 
   if (checkRes.status !== 404) {
     const detail = await checkRes.text();
-    throw new Error(`GitHub branch check failed (${checkRes.status}): ${detail.slice(0, 200)}`);
+    throw new Error(explainGithubHttpError(checkRes.status, 'branch check', detail, cfg));
   }
 
   const repoRes = await fetch(`${GITHUB_API_BASE}/repos/${cfg.owner}/${cfg.repo}`, {
@@ -95,7 +125,7 @@ async function ensureGithubStorageBranch(cfg: GithubConfig): Promise<void> {
   });
   if (!repoRes.ok) {
     const detail = await repoRes.text();
-    throw new Error(`Unable to inspect GitHub repo (${repoRes.status}): ${detail.slice(0, 200)}`);
+    throw new Error(explainGithubHttpError(repoRes.status, 'repository lookup', detail, cfg));
   }
   const repoData = (await repoRes.json()) as { default_branch?: string };
   const baseBranch = repoData.default_branch || 'main';
@@ -106,7 +136,7 @@ async function ensureGithubStorageBranch(cfg: GithubConfig): Promise<void> {
   );
   if (!baseRefRes.ok) {
     const detail = await baseRefRes.text();
-    throw new Error(`Unable to read base branch "${baseBranch}" (${baseRefRes.status}): ${detail.slice(0, 200)}`);
+    throw new Error(explainGithubHttpError(baseRefRes.status, `base branch "${baseBranch}" lookup`, detail, cfg));
   }
   const baseRefData = (await baseRefRes.json()) as { object?: { sha?: string } };
   const baseSha = baseRefData.object?.sha;
@@ -128,7 +158,7 @@ async function ensureGithubStorageBranch(cfg: GithubConfig): Promise<void> {
 
   if (!createRefRes.ok && createRefRes.status !== 422) {
     const detail = await createRefRes.text();
-    throw new Error(`Unable to create "${cfg.branch}" branch (${createRefRes.status}): ${detail.slice(0, 200)}`);
+    throw new Error(explainGithubHttpError(createRefRes.status, `create branch "${cfg.branch}"`, detail, cfg));
   }
 }
 
@@ -178,7 +208,7 @@ export async function putPdfObject(
 
   if (!res.ok) {
     const detail = await res.text();
-    throw new Error(`GitHub PDF upload failed (${res.status}): ${detail.slice(0, 240)}`);
+    throw new Error(explainGithubHttpError(res.status, 'PDF upload', detail, cfg));
   }
 }
 

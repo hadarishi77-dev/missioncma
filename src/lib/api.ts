@@ -76,9 +76,14 @@ export async function uploadMaterial(formData: FormData): Promise<MaterialRecord
     credentials: 'include',
     body: formData,
   });
-  const data = (await res.json().catch(() => ({}))) as { material?: MaterialRecord; error?: string };
+  const data = (await res.json().catch(() => ({}))) as {
+    material?: MaterialRecord;
+    error?: string;
+    detail?: string;
+  };
   if (!res.ok || !data.material) {
-    throw new Error(data.error || 'Upload failed.');
+    const msg = data.detail ? `${data.error || 'Upload failed.'} ${data.detail}` : data.error || 'Upload failed.';
+    throw new Error(msg);
   }
   return data.material;
 }
@@ -93,9 +98,14 @@ export async function updateMaterial(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json().catch(() => ({}))) as { material?: MaterialRecord; error?: string };
+  const data = (await res.json().catch(() => ({}))) as {
+    material?: MaterialRecord;
+    error?: string;
+    detail?: string;
+  };
   if (!res.ok || !data.material) {
-    throw new Error(data.error || 'Update failed.');
+    const msg = data.detail ? `${data.error || 'Update failed.'} ${data.detail}` : data.error || 'Update failed.';
+    throw new Error(msg);
   }
   return data.material;
 }
@@ -105,9 +115,10 @@ export async function deleteMaterial(id: string): Promise<void> {
     method: 'DELETE',
     credentials: 'include',
   });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  const data = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
   if (!res.ok) {
-    throw new Error(data.error || 'Delete failed.');
+    const msg = data.detail ? `${data.error || 'Delete failed.'} ${data.detail}` : data.error || 'Delete failed.';
+    throw new Error(msg);
   }
 }
 
