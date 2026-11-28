@@ -35,6 +35,9 @@ function sanitizeFileName(rawName: string): string {
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
+  if (!env.DB) {
+    return jsonResponse({ materials: [], unconfigured: true });
+  }
   const url = new URL(request.url);
   const level = url.searchParams.get('level')?.trim() || '';
   const subject = url.searchParams.get('subject')?.trim() || '';
@@ -93,6 +96,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authenticated = await isAdminAuthenticated(request, env);
   if (!authenticated) {
     return jsonResponse({ error: 'Administrator authentication required.' }, 401);
+  }
+
+  if (!env.DB || !env.BUCKET) {
+    return jsonResponse(
+      {
+        error:
+          'Cloudflare D1 (DB) and R2 (BUCKET) bindings are not configured yet in Pages Settings -> Functions -> Bindings.',
+      },
+      503,
+    );
   }
 
   let formData: FormData;

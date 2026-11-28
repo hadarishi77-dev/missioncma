@@ -13,6 +13,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return new Response('Missing material ID.', { status: 400 });
   }
 
+  if (!env.DB || !env.BUCKET) {
+    return new Response('Cloudflare D1 (DB) and R2 (BUCKET) bindings are not configured yet.', {
+      status: 503,
+    });
+  }
+
   const record = await env.DB.prepare('SELECT file_key, file_name FROM materials WHERE id = ?')
     .bind(id)
     .first<{ file_key: string; file_name: string }>();

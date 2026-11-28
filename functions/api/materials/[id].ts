@@ -21,6 +21,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Administrator authentication required.' }, 401);
   }
 
+  if (!env.DB) {
+    return jsonResponse(
+      { error: 'Cloudflare D1 binding (DB) is not configured yet in Pages Settings -> Functions -> Bindings.' },
+      503,
+    );
+  }
+
   const id = typeof params.id === 'string' ? params.id.trim() : '';
   if (!id) {
     return jsonResponse({ error: 'Material ID is required.' }, 400);
@@ -89,6 +96,13 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   const authenticated = await isAdminAuthenticated(request, env);
   if (!authenticated) {
     return jsonResponse({ error: 'Administrator authentication required.' }, 401);
+  }
+
+  if (!env.DB || !env.BUCKET) {
+    return jsonResponse(
+      { error: 'Cloudflare D1 (DB) and R2 (BUCKET) bindings are not configured yet.' },
+      503,
+    );
   }
 
   const id = typeof params.id === 'string' ? params.id.trim() : '';

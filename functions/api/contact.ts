@@ -37,6 +37,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Please describe your doubt in at least 10 characters.' }, 400);
   }
 
+  if (!env.DB) {
+    return jsonResponse(
+      {
+        error:
+          'Cloudflare D1 binding (DB) is not configured yet. Please email cmahustle17@gmail.com directly.',
+      },
+      503,
+    );
+  }
+
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
 

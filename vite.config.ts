@@ -3,17 +3,20 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
-import {missionCmaDevApiPlugin} from './src/server/devApiPlugin';
 
-export default defineConfig(() => {
+export default defineConfig(async ({command}) => {
+  const devPlugins =
+    command === 'serve'
+      ? [(await import('./src/server/devApiPlugin')).missionCmaDevApiPlugin()]
+      : [];
+
   return {
     plugins: [
       react(),
       tailwindcss(),
-      missionCmaDevApiPlugin(),
+      ...devPlugins,
       // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // "/src/assets/images/..." still resolve if present.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
