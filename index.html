@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mission CMA | Free CMA Study Material</title>
+    <meta
+      name="description"
+      content="Mission CMA provides free CMA Foundation, Intermediate, and Final study notes, RTPs, MTPs, past papers, mock tests, and doubt support."
+    />
+    <meta name="theme-color" content="#07142B" />
+
+    <!-- Favicon & App Icons (replace /public/logo.png to update everywhere) -->
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+
+    <!-- Open Graph / Social Share Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mission CMA" />
+    <meta property="og:title" content="Mission CMA | Free CMA Study Material" />
+    <meta
+      property="og:description"
+      content="Free structured CMA study notes, RTPs, MTPs, past papers, timed mock tests, and live ICMAI updates for Foundation, Intermediate, and Final aspirants."
+    />
+    <meta property="og:image" content="/logo.png" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Mission CMA | Free CMA Study Material" />
+    <meta
+      name="twitter:description"
+      content="Free CMA Foundation, Intermediate, and Final study notes, RTPs, MTPs, past papers, and live ICMAI updates."
+    />
+    <meta name="twitter:image" content="/logo.png" />
+
+    <!-- Editorial Serif + Sans + Monospace Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Prevent theme flash on initial load -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('mission-cma-theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (stored === 'dark' || (!stored && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "EducationalOrganization",
+        "name": "Mission CMA",
+        "email": "cmahustle17@gmail.com",
+        "description": "Independent study portal providing free CMA study notes, RTPs, MTPs, past papers, mock tests, live ICMAI updates, and doubt support.",
+        "logo": "/logo.png",
+        "url": "/"
+      }
+    </script>
+  </head>
+  <body class="bg-[#F5F8FD] text-[#07142B] dark:bg-[#050C1C] dark:text-[#F1F5F9] antialiased selection:bg-[#0D47C7]/20 selection:text-[#07142B] dark:selection:bg-[#F5C438]/25 dark:selection:text-[#FDE68A]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

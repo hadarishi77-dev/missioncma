@@ -1,0 +1,16 @@
+name = "mission-cma"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "dist"
+
+# Bind Cloudflare D1 database for PDF metadata and doubt/contact inquiries.
+# Replace database_id with the ID returned by: npx wrangler d1 create mission-cma-db
+[[d1_databases]]
+binding = "DB"
+database_name = "mission-cma-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Bind Cloudflare R2 bucket for PDF file storage (up to 25 MB per file).
+# Create with: npx wrangler r2 bucket create mission-cma-pdfs
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "mission-cma-pdfs"

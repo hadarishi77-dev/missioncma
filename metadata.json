@@ -1,0 +1,8 @@
+{
+  "name": "Mission CMA",
+  "description": "Free CMA study material, notes, RTP, MTP, past papers, mock tests, and doubt support for Foundation, Intermediate, and Final students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
